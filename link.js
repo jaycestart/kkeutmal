@@ -4,7 +4,7 @@
 //  3) 직접 연결이 안 되는 인터넷이면 쪽지함으로 계속 주고받는다
 // (2026-12 ntfy.sh 는 웹페이지에서 보내는 쪽지를 403 blocked 로 거절해서 쓰지 않는다)
 // 쪽지 내용은 두 사람만 아는 열쇠(ECDH → AES-GCM)로 잠근다.
-const VER = 1, ID = c => 'kkeutmal-v1-' + c, BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], TOPIC = c => 'kkeutmal/v1/' + c;
+const VER = 2, ID = c => 'kkeutmal-v1-' + c, BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], TOPIC = c => 'kkeutmal/v1/' + c;
 const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
 const HOLD = 30000; // 끊긴 친구를 기다려 주는 시간
 export const WHY = {

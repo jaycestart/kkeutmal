@@ -1,5 +1,5 @@
-import { Dict, Match, BOTS, TIMES, HEARTS, DEFAULTS, cleanCfg, botWord, chosung, needText, isHangul } from './core.js?v=1';
-import { host, guest, WHY, cleanName } from './link.js?v=1';
+import { Dict, Match, BOTS, TIMES, HEARTS, DEFAULTS, cleanCfg, botWord, chosung, needText, isHangul } from './core.js?v=2';
+import { host, guest, WHY, cleanName } from './link.js?v=2';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -76,7 +76,7 @@ function drawCfg() {
   };
   for (const o of document.querySelectorAll('[data-cfg]')) {
     o.classList.toggle('lock', locked); o.inert = locked;
-    o.replaceChildren(row('생각할 시간', 'time', TIMES.map(t => [t, t + '초'])), row('하트', 'hearts', HEARTS.map(h => [h, h + '개'])), row('한방 단어', 'noKiller', [[true, '금지'], [false, '허용']]));
+    o.replaceChildren(row('생각할 시간', 'time', TIMES.map(t => [t, t + '초'])), row('하트', 'hearts', HEARTS.map(h => [h, h + '개'])), row('한방 단어', 'killer', [['first', '처음만 금지'], ['never', '금지'], ['always', '허용']]));
   }
 }
 
@@ -117,14 +117,16 @@ function apply(ev) {
     sfx.word(ev.w.length, ev.by !== G.me); logWord(ev); arm(200);
   } else if (ev.t === 'fail') {
     sfx.fail(); const p = $('#p' + side(ev.by)); p.classList.remove('hit'); void p.offsetWidth; p.classList.add('hit'); logMiss(ev);
-    const line = `${who(ev.by)}, ${ev.why === 'time' ? '시간이 다 됐어요' : '못 이었어요'}` + (ev.show ? `<br><b>${esc(ev.show)}</b>도 있었어요` : '');
-    if (m.winner < 0) { seed(ev.need); arm(2800); notice(line, 2800); }
+    const line = `${who(ev.by)}, ${ev.why === 'time' ? '시간이 다 됐어요' : ev.why === 'killer' ? '이을 말이 없어요. 한방 단어!' : '못 이었어요'}` + (ev.show ? `<br><b>${esc(ev.show)}</b>도 있었어요` : '');
+    if (m.winner < 0) { seed(ev.need); arm(2800); say(''); notice(line, 2800); }
     else { notice(line, 2400); clearInterval(G.tm); G.later(over, 2200); }
   }
   // 상대가 적는 동안 미리 적어 둔 말은 지우지 않는다
   if (G.role === 'local' || ev.t !== 'word' || ev.by === G.me) inp.value = '';
   hud(); ghost(''); if (m.winner >= 0) return;
   if (ev.t === 'word' && myTurn() && G.role !== 'local') sfx.turn();
+  // 이을 말이 하나도 없으면 시간을 다 쓰지 않고 바로 끝낸다
+  if (ev.t === 'word' && !m.answer()) { const g = G, n = m.n; say(`한방! ‘${needText(m.need)}’(으)로 이을 말이 없어요`); if (judge()) g.later(() => { if (G === g && g.m.n === n && !g.paused) emit(g.m.failEv('killer')); }, 1800); return; }
   if (G.role === 'ai' && m.turn === 1) think();
 }
 function hud() {

@@ -36,5 +36,10 @@ try {
   const G = `return document.querySelector('#over').hidden`; let t0 = Date.now(); while ((await a.ev(G) || await b.ev(G)) && Date.now() - t0 < 90000) { for (const x of [a, b]) await x.ev(`if(!document.querySelector('#dock').classList.contains('off')&&!document.querySelector('#game').hidden)document.querySelector('#give').click()`); await wait(400); }
   console.log('결과', await Promise.all(T(a)), await Promise.all(T(b))); await b.shot(mode + '-5-결과');
   await b.ev(`document.querySelector('#again').click()`); await wait(1500); console.log('방장이 본 안내:', await a.q('#againinfo')); await a.ev(`document.querySelector('#again').click()`); await b.until(`!document.querySelector('#game').hidden`, 8000, '한 판 더'); await wait(1800); await turn(2); await same('두 번째 판');
+  // 한방 단어: 차례인 쪽이 쓸 수 있을 때까지 이어 가다가 쓴다 (localhost 에서만)
+  if (await a.ev('return !!window.KK')) {
+    let hit = ''; for (let k = 0; k < 40 && !hit; k++) { for (const x of [a, b]) if (!hit) hit = await x.ev(`const g=KK.G;if(!g||g.m.turn!==g.me||Date.now()<g.start)return'';const w=[...KK.dict.open(g.m.need,g.m.used,false)].find(w=>KK.dict.isKiller(w));if(!w)return'';const i=document.querySelector('#word');i.value=w;document.querySelector('#dock').requestSubmit();return w`); if (!hit) await turn(1); }
+    await wait(mode === 'relay' ? 4000 : 2500); console.log('한방:', hit, '|', await a.q('#notice'), '|', await b.q('#notice'), '| 하트', await a.ev('return KK.G.m.hp.join()'), await b.ev('return KK.G.m.hp.join()')); await b.shot(mode + '-6-한방'); await same('한방 뒤');
+  }
   await b.ev(`const q=document.querySelector('#quit');q.click();q.click()`); await a.until(`!document.querySelector('#room').hidden`, 12000, '친구 나감'); console.log('친구가 나간 뒤:', await a.q('#roomstatus'));
 } catch (e) { bad++; console.log('ERR', e); } finally { console.log(bad ? `문제 ${bad}건` : '모두 통과'); ch.kill(); setTimeout(() => { try { fs.rmSync(prof, { recursive: true, force: true }); } catch { } process.exit(bad ? 1 : 0); }, 800); }
