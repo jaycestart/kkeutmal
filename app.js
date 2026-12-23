@@ -1,5 +1,5 @@
-import { Dict, Match, BOTS, TIMES, HEARTS, DEFAULTS, cleanCfg, botWord, chosung, needText, isHangul } from './core.js?v=2';
-import { host, guest, WHY, cleanName } from './link.js?v=2';
+import { Dict, Match, BOTS, TIMES, HEARTS, DEFAULTS, cleanCfg, botWord, chosung, needText, isHangul } from './core.js?v=3';
+import { host, guest, WHY, cleanName } from './link.js?v=3';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -7,7 +7,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
 const stored = () => { try { return JSON.parse(localStorage.kkeutmal || '{}'); } catch { return {}; } };
 const SV = Object.assign({ name: '', sound: true, bot: 'easy', cfg: DEFAULTS, rec: {} }, stored());
 SV.cfg = cleanCfg(SV.cfg); if (!BOTS.some(b => b.id === SV.bot)) SV.bot = 'easy';
-const save = () => { try { localStorage.kkeutmal = JSON.stringify(SV); } catch { } };
+let acct = null; // PLAYVERSE 통합 계정
+const save = () => { try { localStorage.kkeutmal = JSON.stringify(SV); } catch { } acct?.touch(); };
 let G = null, net = null; // 지금 판, 친구와의 연결
 
 // ---- 화면 크기: 휴대폰 자판이 올라오면 그만큼 줄인다 ----
@@ -334,3 +335,23 @@ if (/^\d{4}$/.test(inv || '')) {
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.KK = { get G() { return G; }, get net() { return net; }, get dict() { return dict; }, SV, BOTS }; // 시험용 손잡이
+
+// ---- PLAYVERSE 통합 계정: 이름, 설정, AI 전적을 계정에 저장한다 ----
+{
+  const put = d => {
+    Object.assign(SV, { name: '', sound: true, bot: 'easy', rec: {} }, d); SV.cfg = cleanCfg(d.cfg || DEFAULTS);
+    if (!BOTS.some(b => b.id === SV.bot)) SV.bot = 'easy';
+    try { localStorage.kkeutmal = JSON.stringify(SV); } catch { }
+    $('#myname').value = SV.name; drawBots(); drawSound(); if (!net) drawCfg();
+  };
+  const sum = d => { const r = Object.values(d.rec || {}); return `AI 상대 ${r.reduce((a, x) => a + x.w, 0)}승 ${r.reduce((a, x) => a + x.l, 0)}패`; };
+  const fill = () => { if (PV.user && !SV.name) { SV.name = PV.user.id.slice(0, 8); $('#myname').value = SV.name; save(); } };
+  const s = document.createElement('script');
+  s.src = (/^(jaycestart\.github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname)?'':'https://jaycestart.github.io')+'/playverse/account.js?v=1';
+  s.onload = () => {
+    PV.pillWhen(() => !$('#home').hidden, 'background:#fff;color:#333;border-color:#ccc');
+    acct = PV.sync('kkeutmal', { name: '끝말잇기', get: () => SV, set: d => { put(d); fill(); }, played: d => Object.keys(d.rec || {}).length > 0, sum, reset: () => put({}) });
+    PV.on(fill);
+  };
+  document.head.append(s);
+}
